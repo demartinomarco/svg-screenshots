@@ -1,4 +1,8 @@
 export type CaptureArea = 'captureArea' | 'captureViewport'
+export interface CapturePayload {
+	area: CaptureArea
+}
+
 export type Target = 'download' | 'tab' | 'clipboard'
 
 export const SETTINGS_KEYS: readonly (keyof Settings)[] = [
@@ -33,3 +37,13 @@ export const applyDefaults = ({
 	prettyPrintSvg,
 	target,
 })
+
+export type MessageMethod = 'started' | 'finished' | 'capture' | 'postProcessSVG' | 'offscreenPostProcessSVG'
+
+/**
+ * A message sent with `browser.runtime.sendMessage()` or `browser.tabs.sendMessage()`.
+ */
+export interface ExtensionMessage {
+	method: MessageMethod
+	payload?: unknown
+}

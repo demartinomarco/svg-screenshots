@@ -1,3 +1,5 @@
+import type { Events } from 'webextension-polyfill'
+
 export const svgNamespace = 'http://www.w3.org/2000/svg'
 
 export class AbortError extends Error {
@@ -17,7 +19,7 @@ export const logErrors =
  * Returns a Promise that resolves once the given event emits.
  */
 export const once = <T extends any[]>(
-	emitter: WebExtEvent<(...args: T) => any>,
+	emitter: Events.Event<(...args: T) => any>,
 	filter: (...args: T) => boolean = () => true
 ): Promise<T> =>
 	new Promise(resolve => {

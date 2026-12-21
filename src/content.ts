@@ -1,4 +1,4 @@
-import './polyfill'
+import browser from 'webextension-polyfill'
 
 import delay from 'delay'
 import { documentToSVG } from 'dom-to-svg'
@@ -7,31 +7,31 @@ import prettyBytes from 'pretty-bytes'
 import formatXML from 'xml-formatter'
 
 import { minifySvg } from './minify'
-import { applyDefaults, CaptureArea, Settings, SETTINGS_KEYS } from './shared'
+import { applyDefaults, type CaptureArea, type CapturePayload, type ExtensionMessage, SETTINGS_KEYS } from './shared'
 import { AbortError, svgNamespace, once } from './util'
 
 async function main(): Promise<void> {
 	console.log('Content script running')
-	const captureMessage = once(browser.runtime.onMessage, message => message.method === 'capture')
-	await browser.runtime.sendMessage({ method: 'started' })
+	const captureMessage = once(
+		browser.runtime.onMessage,
+		(message: unknown) => (message as ExtensionMessage).method === 'capture'
+	)
+	await browser.runtime.sendMessage({ method: 'started' } satisfies ExtensionMessage)
 	try {
-		const [
-			{
-				payload: { area },
-			},
-		] = await captureMessage
+		const [message] = await captureMessage
+		const { area } = (message as ExtensionMessage).payload as CapturePayload
 		await capture(area)
 	} catch (error) {
-		if (error?.name === 'AbortError') {
+		if (error instanceof Error && error.name === 'AbortError') {
 			return
 		}
 		console.error(error)
-		const errorMessage = String(error.message)
+		const errorMessage = error instanceof Error ? error.message : String(error)
 		alert(
 			`An error happened while capturing the page: ${errorMessage}\nCheck the developer console for more information.`
 		)
 	} finally {
-		await browser.runtime.sendMessage({ method: 'finished' })
+		await browser.runtime.sendMessage({ method: 'finished' } satisfies ExtensionMessage)
 	}
 }
 
@@ -48,7 +48,7 @@ async function capture(area: CaptureArea): Promise<void> {
 		// Give browser chance to render
 		await delay(0)
 
-		const settings = applyDefaults((await browser.storage.sync.get(SETTINGS_KEYS)) as Settings)
+		const settings = applyDefaults(await browser.storage.sync.get([...SETTINGS_KEYS]))
 
 		const svgDocument = documentToSVG(document, {
 			captureArea,
@@ -60,7 +60,7 @@ async function capture(area: CaptureArea): Promise<void> {
 		if (settings.inlineResources) {
 			console.log('Inlining resources')
 			// Do post-processing in the background page
-			svgString = await browser.runtime.sendMessage({
+			svgString = await browser.runtime.sendMessage<ExtensionMessage, string>({
 				method: 'postProcessSVG',
 				payload: svgString,
 			})
@@ -68,7 +68,7 @@ async function capture(area: CaptureArea): Promise<void> {
 
 		if (settings.minifySvg) {
 			console.log('Minifying')
-			svgString = await minifySvg(svgString)
+			svgString = minifySvg(svgString)
 		}
 
 		if (settings.prettyPrintSvg && !settings.minifySvg) {

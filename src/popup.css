@@ -5,8 +5,18 @@
 body {
 	width: 192px;
 	font-size: 12px;
-	font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
-		'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+	font-family:
+		system-ui,
+		-apple-system,
+		BlinkMacSystemFont,
+		'Segoe UI',
+		Roboto,
+		Helvetica,
+		Arial,
+		sans-serif,
+		'Apple Color Emoji',
+		'Segoe UI Emoji',
+		'Segoe UI Symbol';
 }
 
 button {
@@ -26,4 +36,12 @@ h2,
 h3 {
 	margin-bottom: 0.5em;
 	font-weight: 400;
+}
+
+#permission-notice {
+	margin-bottom: 0.5em;
+}
+
+#permission-notice p {
+	margin: 0;
 }

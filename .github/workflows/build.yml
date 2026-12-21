@@ -8,45 +8,54 @@ env:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
     steps:
-      - uses: actions/checkout@v2
-      - name: Use Node.js
-        uses: actions/setup-node@v2
+      - uses: actions/checkout@v7
         with:
-          node-version: '15.2.0'
+          # semantic-release needs the full history and tags to determine the next version
+          fetch-depth: 0
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
       - run: npm ci
       - run: npm run prettier
       - run: npm run typecheck
       - run: npm run eslint
       - run: npm run build
-      # Upload a build for this branch to download and test
-      - run: zip -r svg-screenshots-chrome.zip dist
-        if: always()
-      - name: Upload Chrome artifact
-        if: always()
-        uses: actions/upload-artifact@v2
+      - run: npm run lint:firefox
+      # Package a build of this commit that can be downloaded from the run page to test it
+      - name: Package extension
+        run: scripts/package.sh 0.0.${{ github.run_number }}
+      - name: Upload Chrome package
+        id: upload-chrome
+        uses: actions/upload-artifact@v7
         with:
-          name: svg-screenshots-chrome
           path: svg-screenshots-chrome.zip
-      - run: zip -r svg-screenshots-firefox.xpi dist
-        if: always()
-      - name: Upload Firefox artifact
-        if: always()
-        uses: actions/upload-artifact@v2
+          archive: false
+      - name: Upload Firefox package
+        id: upload-firefox
+        uses: actions/upload-artifact@v7
         with:
-          name: svg-screenshots-firefox
           path: svg-screenshots-firefox.xpi
-      # Release to Chrome and Firefox store on release branch
+          archive: false
+      - name: Add download links to summary
+        run: |
+          {
+            echo "### Test this build"
+            echo "- Chrome: [svg-screenshots-chrome.zip](${{ steps.upload-chrome.outputs.artifact-url }}) (extract, then Load unpacked in chrome://extensions)"
+            echo "- Firefox: [svg-screenshots-firefox.xpi](${{ steps.upload-firefox.outputs.artifact-url }}) (unsigned, load via about:debugging)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      # Create a GitHub release with the extension packages when releasable commits are pushed to main
       - name: release
-        if: github.event_name == 'push' && github.repository_owner == 'felixfbecker' && github.ref == 'refs/heads/release'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Google web store
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-          # Firefox addons store
-          FIREFOX_EMAIL: ${{ secrets.FIREFOX_EMAIL }}
-          FIREFOX_PASSWORD: ${{ secrets.FIREFOX_PASSWORD }}
-          FIREFOX_TOTP_SECRET: ${{ secrets.FIREFOX_TOTP_SECRET }}
+          # Optional: API credentials from https://addons.mozilla.org/developers/addon/api/key/ to sign the Firefox add-on
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: npm run semantic-release
