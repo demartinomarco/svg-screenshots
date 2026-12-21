@@ -24,7 +24,7 @@
 	},
 	"dependencies": {
 		"delay": "^7.0.0",
-		"dom-to-svg": "github:demartinomarco/dom-to-svg#v0.13.0",
+		"dom-to-svg": "github:demartinomarco/dom-to-svg#v0.13.1",
 		"file-saver": "^2.0.5",
 		"pretty-bytes": "^7.2.0",
 		"svgo": "^4.0.0",
