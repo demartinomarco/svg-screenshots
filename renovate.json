@@ -1,11 +1,10 @@
 {
-	"extends": ["config:base"],
+	"extends": ["config:recommended"],
 	"timezone": "Europe/Berlin",
 	"schedule": ["on the 1st through 7th day of the month"],
 	"rangeStrategy": "bump",
 	"semanticCommits": true,
 	"prCreation": "not-pending",
-	"masterIssue": true,
 	"prHourlyLimit": 0,
 	"node": {
 		"supportPolicy": ["all"],
@@ -13,45 +12,42 @@
 			"enabled": true
 		}
 	},
-	"regexManagers": [
-		{
-			"fileMatch": ["^.github/workflows/.+\\.ya?ml$"],
-			"matchStrings": ["node-version: ['\"]?(?<currentValue>[^'\"]*)['\"]?"],
-			"depNameTemplate": "node",
-			"lookupNameTemplate": "nodejs/node",
-			"datasourceTemplate": "github-tags",
-			"versioningTemplate": "node"
-		}
-	],
 	"packageRules": [
 		{
-			"packagePatterns": ["^@types/"],
-			"automerge": true
+			"automerge": true,
+			"matchPackageNames": ["/^@types//"]
 		},
 		{
-			"packageNames": ["dom-to-svg"],
-			"updateTypes": ["minor"],
 			"prCreation": "immediate",
 			"schedule": [],
-			"semanticCommitType": "feat"
+			"semanticCommitType": "feat",
+			"matchPackageNames": ["dom-to-svg"],
+			"matchUpdateTypes": ["minor"]
 		},
 		{
-			"packageNames": ["dom-to-svg"],
 			"prCreation": "immediate",
-			"schedule": []
+			"schedule": [],
+			"matchPackageNames": ["dom-to-svg"]
 		},
 		{
-			"packageNames": ["semantic-release-firefox"],
-			"prCreation": "immediate",
-			"schedule": []
-		},
-		{
-			"packageNames": ["node"],
 			"extractVersion": "^v(?<version>.*)$",
 			"commitMessageTopic": "Node.js",
 			"major": {
 				"enabled": true
-			}
+			},
+			"matchPackageNames": ["node"]
+		}
+	],
+	"dependencyDashboard": true,
+	"customManagers": [
+		{
+			"matchStrings": ["node-version: ['\"]?(?<currentValue>[^'\"]*)['\"]?"],
+			"depNameTemplate": "node",
+			"lookupNameTemplate": "nodejs/node",
+			"datasourceTemplate": "github-tags",
+			"versioningTemplate": "node",
+			"customType": "regex",
+			"managerFilePatterns": ["/^.github/workflows/.+\\.ya?ml$/"]
 		}
 	]
 }
