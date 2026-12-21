@@ -35,9 +35,32 @@ const createCaptureButtonHandler =
 			window.close()
 		} catch (error) {
 			console.error(error)
-			alert(error instanceof Error ? error.message : String(error))
+			const [activeTab] = await browser.tabs.query({ active: true, currentWindow: true }).catch(() => [])
+			alert(getCaptureErrorMessage(error, activeTab?.url))
 		}
 	}
+
+/**
+ * Explains errors that occur when the content script can't be injected into the page.
+ */
+function getCaptureErrorMessage(error: unknown, url: string | undefined): string {
+	const message = error instanceof Error ? error.message : String(error)
+	if (url?.startsWith('file:') && /Cannot access/i.test(message)) {
+		return (
+			'SVG Screenshots cannot access local files. ' +
+			'To capture them, enable "Allow access to file URLs" in the details of the extension.'
+		)
+	}
+	if (/Missing host permission|Cannot access|cannot be scripted|extensions gallery|Cannot script/i.test(message)) {
+		return (
+			'SVG Screenshots cannot capture this page. ' +
+			'Browsers do not allow extensions to access internal pages, extension stores and ' +
+			'the built-in PDF viewer.' +
+			`\n\n(${message})`
+		)
+	}
+	return message
+}
 
 const HOST_PERMISSIONS = { origins: ['<all_urls>'] }
 
