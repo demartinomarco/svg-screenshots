@@ -14,6 +14,9 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          # semantic-release needs the full history and tags to determine the next version
+          fetch-depth: 0
       - name: Use Node.js
         uses: actions/setup-node@v7
         with:
@@ -47,9 +50,9 @@ jobs:
             echo "- Chrome: [svg-screenshots-chrome.zip](${{ steps.upload-chrome.outputs.artifact-url }}) (extract, then Load unpacked in chrome://extensions)"
             echo "- Firefox: [svg-screenshots-firefox.xpi](${{ steps.upload-firefox.outputs.artifact-url }}) (unsigned, load via about:debugging)"
           } >> "$GITHUB_STEP_SUMMARY"
-      # Create a GitHub release with the extension packages on the release branch
+      # Create a GitHub release with the extension packages when releasable commits are pushed to main
       - name: release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/release'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Optional: API credentials from https://addons.mozilla.org/developers/addon/api/key/ to sign the Firefox add-on
