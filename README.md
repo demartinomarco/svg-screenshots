@@ -41,10 +41,7 @@ To update, extract the new release into the same folder and click the reload but
 
 ### Firefox (140 or newer)
 
-Download `svg-screenshots-firefox.xpi` from the [latest release](https://github.com/demartinomarco/svg-screenshots/releases/latest).
-
-- **Signed release:** open the file in Firefox (or drag it onto a Firefox window) and confirm the installation.
-- **Unsigned release:** Firefox only installs signed add-ons permanently. Load it temporarily via `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** (it is removed when Firefox restarts), or, in Firefox Developer Edition, Nightly or ESR, set `xpinstall.signatures.required` to `false` in `about:config` and then open the file.
+Download `svg-screenshots-firefox.xpi` from the [latest release](https://github.com/demartinomarco/svg-screenshots/releases/latest) and open it in Firefox (or drag it onto a Firefox window), then confirm the installation. The add-on is signed by Mozilla. To update, install the file of a newer release the same way.
 
 If the popup shows a notice that access to websites is missing, click **Allow access**. This permission is needed to inline images and fonts from other domains into the SVG.
 
@@ -85,4 +82,4 @@ Every push builds the extension in [GitHub Actions](https://github.com/demartino
 
 Releases are created by [semantic-release](https://github.com/semantic-release/semantic-release) when commits with `fix:` or `feat:` (or breaking changes) are pushed to `main`, so commit messages must follow [Conventional Commits](https://www.conventionalcommits.org/) (checked by commitlint).
 Each release on GitHub contains the Chrome ZIP and the Firefox XPI.
-To get a signed Firefox XPI (free, no store listing), create [AMO API credentials](https://addons.mozilla.org/developers/addon/api/key/) and add them as the `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repository secrets.
+The Firefox XPI is signed through the [AMO API](https://addons.mozilla.org/developers/addon/api/key/) as an unlisted add-on (no store listing), using the `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repository secrets.
