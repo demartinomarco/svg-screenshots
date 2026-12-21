@@ -39,7 +39,28 @@ const createCaptureButtonHandler =
 		}
 	}
 
+const HOST_PERMISSIONS = { origins: ['<all_urls>'] }
+
+/**
+ * Host permissions can be withheld or revoked by the user (Firefox makes this easy in MV3).
+ * Without them the content script still works through activeTab, but cross-origin resources cannot be inlined.
+ */
+async function setupPermissionNotice(): Promise<void> {
+	const notice = document.querySelector<HTMLElement>('#permission-notice')!
+	notice.hidden = await browser.permissions.contains(HOST_PERMISSIONS)
+	document.querySelector<HTMLButtonElement>('#grant-permission-btn')!.addEventListener(
+		'click',
+		logErrors(async () => {
+			// Must be called synchronously in the click handler to count as a user action.
+			const granted = await browser.permissions.request(HOST_PERMISSIONS)
+			notice.hidden = granted
+		})
+	)
+}
+
 async function main(): Promise<void> {
+	await setupPermissionNotice()
+
 	document
 		.querySelector<HTMLButtonElement>('#capture-area-btn')!
 		.addEventListener('click', createCaptureButtonHandler('captureArea'))
