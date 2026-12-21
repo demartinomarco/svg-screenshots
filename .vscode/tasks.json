@@ -11,11 +11,11 @@
 			"isBackground": true,
 			"group": "build",
 			"runOptions": {
-				"runOn": "folderOpen",
-			},
+				"runOn": "folderOpen"
+			}
 		},
 		{
-			"label": "Parcel watch",
+			"label": "Build watch",
 			"detail": "Watch files and build extension on file changes",
 			"type": "npm",
 			"script": "watch",
@@ -23,8 +23,8 @@
 			"group": "build",
 			"problemMatcher": [],
 			"runOptions": {
-				"runOn": "folderOpen",
-			},
+				"runOn": "folderOpen"
+			}
 		},
 		{
 			"label": "Firefox watch",
@@ -33,7 +33,7 @@
 			"script": "firefox:watch",
 			"group": "build",
 			"problemMatcher": [],
-			"isBackground": true,
-		},
-	],
+			"isBackground": true
+		}
+	]
 }

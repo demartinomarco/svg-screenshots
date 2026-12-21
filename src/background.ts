@@ -1,35 +1,62 @@
-import './polyfill'
+import browser, { type Runtime } from 'webextension-polyfill'
 
-import { inlineResources } from 'dom-to-svg'
+import { postProcessSVG } from './postprocess'
+import type { ExtensionMessage } from './shared'
 
-browser.runtime.onMessage.addListener(async (message, sender) => {
-	const { method, payload } = message
-	switch (method) {
-		// Disable action while a page is capturing
-		case 'started': {
-			await browser.browserAction.disable(sender.tab!.id!)
-			return
+browser.runtime.onMessage.addListener(
+	(message: unknown, sender: Runtime.MessageSender): Promise<unknown> | undefined => {
+		const { method, payload } = message as ExtensionMessage
+		switch (method) {
+			// Disable action while a page is capturing
+			case 'started': {
+				return browser.action.disable(sender.tab!.id)
+			}
+			case 'finished': {
+				return browser.action.enable(sender.tab!.id)
+			}
+			case 'postProcessSVG': {
+				return postProcessSVGInDOM(payload as string)
+			}
 		}
-		case 'finished': {
-			await browser.browserAction.enable(sender.tab!.id!)
-			return
-		}
-		case 'postProcessSVG': {
-			return postProcessSVG(payload)
-		}
+		return undefined
 	}
-})
+)
 
-async function postProcessSVG(svg: string): Promise<string> {
-	const svgDocument = new DOMParser().parseFromString(svg, 'image/svg+xml')
-	const svgRootElement = svgDocument.documentElement as Element as SVGSVGElement
-	// Append to DOM so SVG elements are attached to a window/have defaultView, so window.getComputedStyle() works
-	// This is safe, the generated SVG contains no JavaScript and even if it did, the background page CSP disallows any external or inline scripts.
-	document.body.prepend(svgRootElement)
-	try {
-		await inlineResources(svgRootElement)
-	} finally {
-		svgRootElement.remove()
+/**
+ * Inlines resources into the SVG. This needs a DOM (DOMParser, getComputedStyle) and needs to run in a privileged
+ * extension context so that cross-origin images and fonts can be fetched with the extension's host permissions.
+ *
+ * - Firefox runs the background script in an event page, which has a DOM.
+ * - Chrome runs it in a service worker without a DOM, so the work is delegated to an offscreen document.
+ */
+async function postProcessSVGInDOM(svg: string): Promise<string> {
+	if (typeof DOMParser !== 'undefined') {
+		return postProcessSVG(svg)
 	}
-	return new XMLSerializer().serializeToString(svgRootElement)
+	await ensureOffscreenDocument()
+	return browser.runtime.sendMessage({ method: 'offscreenPostProcessSVG', payload: svg } satisfies ExtensionMessage)
+}
+
+const OFFSCREEN_DOCUMENT_PATH = 'offscreen.html'
+let creatingOffscreenDocument: Promise<void> | undefined
+
+async function ensureOffscreenDocument(): Promise<void> {
+	const contexts = await chrome.runtime.getContexts({
+		contextTypes: ['OFFSCREEN_DOCUMENT'],
+		documentUrls: [chrome.runtime.getURL(OFFSCREEN_DOCUMENT_PATH)],
+	})
+	if (contexts.length > 0) {
+		return
+	}
+	// Avoid racing createDocument() calls if multiple captures run at the same time.
+	creatingOffscreenDocument ??= chrome.offscreen
+		.createDocument({
+			url: OFFSCREEN_DOCUMENT_PATH,
+			reasons: ['DOM_PARSER'],
+			justification: 'Parse the captured SVG and inline its images and fonts',
+		})
+		.finally(() => {
+			creatingOffscreenDocument = undefined
+		})
+	await creatingOffscreenDocument
 }
